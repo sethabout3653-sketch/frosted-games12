@@ -8,6 +8,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 
 import { FROSTED_ICON_SVG } from "@/lib/favicons";
 import { toUrl } from "@/lib/proxy";
@@ -59,7 +60,7 @@ export function BrowserShell() {
   };
 
   const navigate = (input: string, id = activeId) => {
-    const url = toUrl(input, settings.engine);
+    const url = toUrl(input);
     if (!url) return;
     patchTab(id, {
       kind: "web",
@@ -87,42 +88,48 @@ export function BrowserShell() {
     <div className="relative flex h-screen flex-col overflow-hidden bg-background text-foreground">
       {/* Tab strip */}
       <div className="flex items-center gap-1 border-b border-border bg-card px-2 pt-2">
-        <div className="flex flex-1 items-end gap-1 overflow-x-auto">
-          {tabs.map((tab) => (
-            <div
-              key={tab.id}
-              onClick={() => {
-                setActiveId(tab.id);
-                setOmnibox(tab.kind === "web" ? tab.url : "");
-              }}
-              className={`group flex min-w-[9rem] max-w-[14rem] cursor-pointer items-center gap-2 rounded-t-lg border border-b-0 px-3 py-2 text-xs ${
-                tab.id === activeId
-                  ? "border-border bg-background text-foreground"
-                  : "border-transparent text-muted-foreground hover:bg-accent"
-              }`}
-            >
-              {tab.kind === "games" || tab.kind === "game" ? (
-                <Gamepad2 className="h-3.5 w-3.5 shrink-0" />
-              ) : (
-                <img
-                  src={tab.icon || FROSTED_ICON_SVG}
-                  alt=""
-                  className="h-3.5 w-3.5 shrink-0 rounded-sm object-contain"
-                />
-              )}
-              <span className="truncate">{tab.title}</span>
-              <button
-                aria-label="Close tab"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  closeTab(tab.id);
+        <div className="flex flex-1 items-end gap-1 overflow-x-auto pt-1">
+          <AnimatePresence mode="popLayout">
+            {tabs.map((tab) => (
+              <motion.div
+                layout
+                initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                key={tab.id}
+                onClick={() => {
+                  setActiveId(tab.id);
+                  setOmnibox(tab.kind === "web" ? tab.url : "");
                 }}
-                className="ml-auto rounded p-0.5 opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
+                className={`group flex min-w-[9rem] max-w-[14rem] cursor-pointer items-center gap-2 rounded-t-lg border border-b-0 px-3 py-2 text-xs ${
+                  tab.id === activeId
+                    ? "border-border bg-background text-foreground"
+                    : "border-transparent text-muted-foreground hover:bg-accent"
+                }`}
               >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
+                {tab.kind === "games" || tab.kind === "game" ? (
+                  <Gamepad2 className="h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <img
+                    src={tab.icon || FROSTED_ICON_SVG}
+                    alt=""
+                    className="h-3.5 w-3.5 shrink-0 rounded-sm object-contain"
+                  />
+                )}
+                <span className="truncate">{tab.title}</span>
+                <button
+                  aria-label="Close tab"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    closeTab(tab.id);
+                  }}
+                  className="ml-auto rounded p-0.5 opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </motion.div>
+            ))}
+          </AnimatePresence>
           <button
             aria-label="New tab"
             onClick={() => addTab()}
@@ -189,8 +196,6 @@ export function BrowserShell() {
           >
             {tab.kind === "new" && (
               <NewTabPage
-                engine={settings.engine}
-                onEngineChange={(engine) => update({ engine })}
                 onNavigate={(input) => navigate(input, tab.id)}
                 onOpenGames={() => openGames(tab.id)}
               />
@@ -206,7 +211,7 @@ export function BrowserShell() {
             {tab.kind === "web" && (
               <WebView
                 url={tab.target}
-                wisp={settings.wisp}
+
                 active={tab.id === activeId}
                 onMeta={(meta) => {
                   patchTab(tab.id, {
@@ -225,7 +230,9 @@ export function BrowserShell() {
         ))}
       </div>
 
-      {showSettings && <SettingsPanel onClose={() => setShowSettings(false)} />}
+      <AnimatePresence>
+        {showSettings && <SettingsPanel onClose={() => setShowSettings(false)} />}
+      </AnimatePresence>
     </div>
   );
 }

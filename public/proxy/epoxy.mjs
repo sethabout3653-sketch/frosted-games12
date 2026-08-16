@@ -1662,18 +1662,18 @@ var EpoxyTransport = class {
   async meta() {}
   async request(remote, method, body, headers, signal) {
     if (body instanceof Blob) body = await body.arrayBuffer();
-    
+
     const WISPS = [
       this.wisp,
       "wss://wisp.mercurywork.shop/",
       "wss://wisp.terbiumon.top/wisp/",
       "wss://server.z1g.top/wisp/",
-      "wss://ruby.rubynetwork.co/wisp/"
+      "wss://ruby.rubynetwork.co/wisp/",
     ];
     let lastErr = null;
 
     let headersObj = {};
-    if (headers && typeof headers[Symbol.iterator] === 'function') {
+    if (headers && typeof headers[Symbol.iterator] === "function") {
       for (let [key, value] of headers) {
         headersObj[key] = value;
       }
@@ -1691,7 +1691,7 @@ var EpoxyTransport = class {
         let activeClient = this.client;
         if (currentWisp !== this.wisp) {
           let options = new EpoxyClientOptions();
-    options.disable_certificate_validation = true;
+          options.disable_certificate_validation = true;
           options.user_agent = navigator.userAgent;
           opts.forEach((x) => this.setopt(options, x));
           activeClient = new EpoxyClient(currentWisp, options);
@@ -1703,24 +1703,24 @@ var EpoxyTransport = class {
           headers: headersObj,
           redirect: "manual",
         });
-        
+
         if (res.status === 502 || res.status === 503) {
-           throw new Error("WISP server returned " + res.status);
+          throw new Error("WISP server returned " + res.status);
         }
-        
+
         let outHeadersObj = {};
         let rawH = res.headers || res.rawHeaders || {};
-        if (typeof rawH.entries === 'function') {
+        if (typeof rawH.entries === "function") {
           for (let [key, value] of rawH.entries()) {
             outHeadersObj[key] = outHeadersObj[key] ? [].concat(outHeadersObj[key], value) : value;
           }
-        } else if (typeof rawH[Symbol.iterator] === 'function') {
+        } else if (typeof rawH[Symbol.iterator] === "function") {
           for (let [key, value] of rawH) {
             outHeadersObj[key] = outHeadersObj[key] ? [].concat(outHeadersObj[key], value) : value;
           }
-        } else if (typeof rawH === 'object') {
+        } else if (typeof rawH === "object") {
           for (let [key, value] of Object.entries(rawH)) {
-             outHeadersObj[key] = value;
+            outHeadersObj[key] = value;
           }
         }
         let lowercasedHeaders = {};
@@ -1737,18 +1737,34 @@ var EpoxyTransport = class {
       } catch (err) {
         lastErr = err;
         let errMsg = String(err);
-        if (errMsg.includes("tls handshake eof") || errMsg.includes("UnexpectedEof") || errMsg.includes("hyper_util::client::legacy::Error") || errMsg.includes("Connect, Io") || errMsg.includes("InvalidCertificate") || errMsg.includes("WISP server returned 502") || errMsg.includes("WISP server returned 503") || errMsg.includes("WebSocketConnectFailed") || errMsg.includes("websocket did not open")) {
-          console.warn("[Epoxy] TLS handshake failed with WISP server " + currentWisp + " for " + remote.href + ", falling back to another node...");
+        if (
+          errMsg.includes("tls handshake eof") ||
+          errMsg.includes("UnexpectedEof") ||
+          errMsg.includes("hyper_util::client::legacy::Error") ||
+          errMsg.includes("Connect, Io") ||
+          errMsg.includes("InvalidCertificate") ||
+          errMsg.includes("WISP server returned 502") ||
+          errMsg.includes("WISP server returned 503") ||
+          errMsg.includes("WebSocketConnectFailed") ||
+          errMsg.includes("websocket did not open")
+        ) {
+          console.warn(
+            "[Epoxy] TLS handshake failed with WISP server " +
+              currentWisp +
+              " for " +
+              remote.href +
+              ", falling back to another node...",
+          );
           continue;
         }
         throw err;
       }
     }
-    
+
     console.error(lastErr);
     throw lastErr;
   }
-  
+
   connect(url, protocols, requestHeaders, onopen, onmessage, onclose, onerror) {
     let handlers = new EpoxyHandlers(
       // epoxy does not support getting the server selected protocol/extension

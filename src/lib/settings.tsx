@@ -17,7 +17,6 @@ import {
   SCHOOLOGY_ICON_SVG,
   CLEVER_ICON_SVG,
 } from "./favicons";
-import { DEFAULT_WISP, SEARCH_ENGINES } from "./proxy";
 
 export type Cloak = {
   id: string;
@@ -74,8 +73,6 @@ export type Settings = {
   closeProtection: boolean;
   panicKey: string;
   panicUrl: string;
-  wisp: string;
-  engine: string;
 };
 
 const DEFAULTS: Settings = {
@@ -85,8 +82,6 @@ const DEFAULTS: Settings = {
   closeProtection: false,
   panicKey: "`",
   panicUrl: "https://classroom.google.com",
-  wisp: DEFAULT_WISP,
-  engine: SEARCH_ENGINES[0].url,
 };
 
 const STORAGE_KEY = "frosted.settings";

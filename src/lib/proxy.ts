@@ -4,14 +4,35 @@
  */
 
 export const SCRAMJET_PREFIX = "/~/scramjet/";
-export const DEFAULT_WISP = "wss://wisp.mercurywork.shop/";
 
 /** Alternates to fall back on when one relay refuses a site (TLS handshake eof). */
 export const WISP_SERVERS = [
   { name: "Mercury", url: "wss://wisp.mercurywork.shop/" },
   { name: "TitaniumNetwork", url: "wss://wisp.terbiumon.top/wisp/" },
   { name: "Nebula", url: "wss://anura.pro/" },
-] as const;
+];
+
+export function getAvailableWispServers(): { name: string; url: string }[] {
+  const isBrowser = typeof window !== "undefined";
+  const localWisp = isBrowser
+    ? `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/wisp/`
+    : "";
+
+  return [...(localWisp ? [{ name: "Self-Hosted", url: localWisp }] : []), ...WISP_SERVERS];
+}
+
+export function getOptimalWisp(url: string): string {
+  const servers = getAvailableWispServers();
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname;
+    let sum = 0;
+    for (let i = 0; i < host.length; i++) sum += host.charCodeAt(i);
+    return servers[sum % servers.length].url;
+  } catch {
+    return servers[0].url;
+  }
+}
 
 type AnyRecord = Record<string, unknown>;
 
@@ -54,7 +75,8 @@ async function ensureTransport(wisp: string) {
     options: unknown[],
   ) => Promise<void>;
 
-  const candidates = [wisp, ...WISP_SERVERS.map((s) => s.url).filter((u) => u !== wisp)];
+  const allServers = getAvailableWispServers().map((s) => s.url);
+  const candidates = [wisp, ...allServers.filter((u) => u !== wisp)];
   let lastError: unknown = null;
 
   for (const targetWisp of candidates) {
@@ -111,18 +133,12 @@ export async function initProxy(wisp: string): Promise<AnyRecord> {
 }
 
 /** Turns whatever the user typed into a real URL. */
-export function toUrl(input: string, engine: string): string {
+export function toUrl(input: string): string {
   const value = input.trim();
   if (!value) return "";
   if (/^https?:\/\//i.test(value)) return value;
   const looksLikeHost =
     /^[^\s./]+(\.[^\s./]+)+(\/.*)?$/.test(value) || value.startsWith("localhost");
   if (looksLikeHost) return `https://${value}`;
-  return engine.replace("%s", encodeURIComponent(value));
+  return "https://duckduckgo.com/?q=" + encodeURIComponent(value);
 }
-
-export const SEARCH_ENGINES = [
-  { name: "DuckDuckGo", url: "https://duckduckgo.com/?q=%s", host: "duckduckgo.com" },
-  { name: "Google", url: "https://www.google.com/search?q=%s", host: "google.com" },
-  { name: "Bing", url: "https://www.bing.com/search?q=%s", host: "bing.com" },
-] as const;

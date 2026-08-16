@@ -1,13 +1,12 @@
-import { AlertCircle, RefreshCw, Server } from "lucide-react";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { FROSTED_ICON_SVG } from "@/lib/favicons";
-import { initProxy, WISP_SERVERS } from "@/lib/proxy";
+import { initProxy, getOptimalWisp, getAvailableWispServers } from "@/lib/proxy";
 import { useSettings } from "@/lib/settings";
 
 type Props = {
   url: string;
-  wisp: string;
   active: boolean;
   onMeta: (meta: { title?: string; url?: string; icon?: string }) => void;
   registerNav: (nav: { back: () => void; forward: () => void; reload: () => void } | null) => void;
@@ -15,7 +14,7 @@ type Props = {
 
 type AnyRecord = Record<string, unknown>;
 
-export function WebView({ url, wisp, active, onMeta, registerNav }: Props) {
+export function WebView({ url, active, onMeta, registerNav }: Props) {
   const { update } = useSettings();
   const hostRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<AnyRecord | null>(null);
@@ -25,6 +24,7 @@ export function WebView({ url, wisp, active, onMeta, registerNav }: Props) {
 
   const [error, setError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
+  const [currentWisp, setCurrentWisp] = useState(() => getOptimalWisp(url));
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export function WebView({ url, wisp, active, onMeta, registerNav }: Props) {
 
     (async () => {
       try {
-        const controller = await initProxy(wisp);
+        const controller = await initProxy(currentWisp);
         if (cancelled || !hostRef.current) return;
 
         const createFrame = controller["createFrame"] as () => AnyRecord;
@@ -97,19 +97,32 @@ export function WebView({ url, wisp, active, onMeta, registerNav }: Props) {
       registerNav(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wisp, retryCount]);
+  }, [currentWisp, retryCount]);
 
   useEffect(() => {
     if (!url || url === lastUrl.current) return;
     lastUrl.current = url;
+
+    // Switch wisp if optimal one changes for new URL
+    const newWisp = getOptimalWisp(url);
+    if (newWisp !== currentWisp) {
+      setCurrentWisp(newWisp);
+      // Changing currentWisp will trigger the first effect and re-initialize the frame
+      return;
+    }
+
     const frame = frameRef.current;
     if (frame) (frame["go"] as (u: string) => void).call(frame, url);
     metaRef.current({ url, icon: faviconFor(url) });
-  }, [url]);
+  }, [url, currentWisp]);
 
   const handleRetry = () => {
     setRetrying(true);
     setError(null);
+    const available = getAvailableWispServers();
+    const curIdx = available.findIndex((s) => s.url === currentWisp);
+    const nextIdx = (curIdx + 1) % available.length;
+    setCurrentWisp(available[nextIdx].url);
     setRetryCount((c) => c + 1);
   };
 
@@ -140,33 +153,6 @@ export function WebView({ url, wisp, active, onMeta, registerNav }: Props) {
                 <RefreshCw className={`h-3.5 w-3.5 ${retrying ? "animate-spin" : ""}`} />
                 {retrying ? "Reconnecting..." : "Retry Connection"}
               </button>
-
-              <div className="pt-2">
-                <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1.5">
-                    <Server className="h-3.5 w-3.5" />
-                    Switch Proxy Relay:
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {WISP_SERVERS.map((srv) => (
-                    <button
-                      key={srv.url}
-                      onClick={() => {
-                        update({ wispUrl: srv.url });
-                        handleRetry();
-                      }}
-                      className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
-                        wisp === srv.url
-                          ? "border-foreground bg-accent text-foreground"
-                          : "border-border text-muted-foreground hover:bg-accent/50 hover:text-foreground"
-                      }`}
-                    >
-                      {srv.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
           </div>
         </div>

@@ -1,15 +1,26 @@
 import { X } from "lucide-react";
+import { motion } from "motion/react";
 
 import { CLOAKS, useSettings } from "@/lib/settings";
-import { DEFAULT_WISP, SEARCH_ENGINES, WISP_SERVERS } from "@/lib/proxy";
 
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const { settings, update } = useSettings();
 
   return (
-    <div className="absolute inset-0 z-30 flex justify-end bg-background/80 backdrop-blur-sm">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="absolute inset-0 z-30 flex justify-end bg-background/80 backdrop-blur-sm"
+    >
       <button aria-label="Close settings" className="flex-1" onClick={onClose} />
-      <aside className="h-full w-full max-w-md overflow-y-auto border-l border-border bg-card p-6">
+      <motion.aside
+        initial={{ x: "100%" }}
+        animate={{ x: 0 }}
+        exit={{ x: "100%" }}
+        transition={{ type: "spring", damping: 25, stiffness: 200 }}
+        className="h-full w-full max-w-md overflow-y-auto border-l border-border bg-card p-6"
+      >
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-light tracking-tight text-foreground">Settings</h2>
           <button
@@ -94,49 +105,8 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
             />
           </div>
         </Section>
-
-        <Section title="Proxy">
-          <Field
-            label="Wisp server"
-            value={settings.wisp}
-            onChange={(v) => update({ wisp: v })}
-            placeholder={DEFAULT_WISP}
-          />
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {WISP_SERVERS.map((s) => (
-              <button
-                key={s.url}
-                onClick={() => update({ wisp: s.url })}
-                className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
-                  settings.wisp === s.url
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-border text-muted-foreground hover:bg-accent hover:text-foreground"
-                }`}
-              >
-                {s.name}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-            If a site fails with a TLS handshake error, switch relays here and reload the tab.
-          </p>
-          <label className="mt-3 block text-[11px] uppercase tracking-wide text-muted-foreground">
-            Default search engine
-          </label>
-          <select
-            value={settings.engine}
-            onChange={(e) => update({ engine: e.target.value })}
-            className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none"
-          >
-            {SEARCH_ENGINES.map((e) => (
-              <option key={e.name} value={e.url}>
-                {e.name}
-              </option>
-            ))}
-          </select>
-        </Section>
-      </aside>
-    </div>
+      </motion.aside>
+    </motion.div>
   );
 }
 

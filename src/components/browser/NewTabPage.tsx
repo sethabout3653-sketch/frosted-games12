@@ -1,20 +1,17 @@
 import { Gamepad2, Globe, Plus, Search, X } from "lucide-react";
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
-
-import { SEARCH_ENGINES } from "@/lib/proxy";
 
 export type Shortcut = { id: string; label: string; url: string };
 
 const STORAGE_KEY = "frosted.shortcuts";
 
 type Props = {
-  engine: string;
-  onEngineChange: (url: string) => void;
   onNavigate: (input: string) => void;
   onOpenGames: () => void;
 };
 
-export function NewTabPage({ engine, onEngineChange, onNavigate, onOpenGames }: Props) {
+export function NewTabPage({ onNavigate, onOpenGames }: Props) {
   const [value, setValue] = useState("");
   const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
   const [adding, setAdding] = useState(false);
@@ -38,11 +35,14 @@ export function NewTabPage({ engine, onEngineChange, onNavigate, onOpenGames }: 
     }
   };
 
-  const engineName = SEARCH_ENGINES.find((e) => e.url === engine)?.name ?? SEARCH_ENGINES[0].name;
-
   return (
     <div className="frosted-grid relative h-full overflow-y-auto bg-background">
-      <div className="flex min-h-full flex-col items-center justify-center px-6 py-16">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+        className="flex min-h-full flex-col items-center justify-center px-6 py-16"
+      >
         <h1 className="select-none text-7xl font-light tracking-tight text-foreground md:text-8xl">
           Frosted
         </h1>
@@ -59,21 +59,9 @@ export function NewTabPage({ engine, onEngineChange, onNavigate, onOpenGames }: 
           <input
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder={`Search ${engineName} or type a URL`}
+            placeholder="Search the web or type a URL"
             className="flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
           />
-          <select
-            value={engine}
-            onChange={(e) => onEngineChange(e.target.value)}
-            aria-label="Search engine"
-            className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground outline-none"
-          >
-            {SEARCH_ENGINES.map((e) => (
-              <option key={e.name} value={e.url}>
-                {e.name}
-              </option>
-            ))}
-          </select>
         </form>
 
         <div className="mt-14 flex flex-wrap items-start justify-center gap-10">
@@ -140,7 +128,7 @@ export function NewTabPage({ engine, onEngineChange, onNavigate, onOpenGames }: 
             </button>
           </form>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }
